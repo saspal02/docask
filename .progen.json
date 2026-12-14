@@ -1,0 +1,22 @@
+{
+ "Frontend": "React",
+ "AppName": "docask",
+ "GroupID": "com.saswat",
+ "ArtifactID": "docask",
+ "AppVersion": "1.0.0",
+ "BasePackage": "com.saswat.docask",
+ "BuildTool": "Maven",
+ "PersistenceType": "Spring Data JPA",
+ "DbType": "PostgreSQL",
+ "DbMigrationTool": "Flyway",
+ "TaskRunner": "Mise",
+ "SpringCloudAWSSupport": false,
+ "HTMXSupport": false,
+ "EmailSupport": false,
+ "RabbitMQSupport": false,
+ "RedisCachingSupport": false,
+ "OpenTelemetrySupport": false,
+ "AxelixSupport": false,
+ "K8sSupport": false,
+ "SpringAIModels": []
+}

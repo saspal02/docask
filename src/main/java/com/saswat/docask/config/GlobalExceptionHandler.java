@@ -1,0 +1,72 @@
+package com.saswat.docask.config;
+
+import com.saswat.docask.shared.BadRequestException;
+import com.saswat.docask.shared.ResourceNotFoundException;
+import java.util.List;
+import org.jspecify.annotations.NonNull;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.support.DefaultMessageSourceResolvable;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+
+@RestControllerAdvice
+class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
+    private static final Logger LOG = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    @ExceptionHandler(Exception.class)
+    ProblemDetail handle(Exception e) {
+        return handleException(e, "Internal Server Error", List.of(e.getMessage()), HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+
+    @Override
+    public ResponseEntity<Object> handleMethodArgumentNotValid(
+            @NonNull MethodArgumentNotValidException e,
+            @NonNull HttpHeaders headers,
+            @NonNull HttpStatusCode status,
+            @NonNull WebRequest request) {
+        var errors = e.getAllErrors().stream()
+                .map(DefaultMessageSourceResolvable::getDefaultMessage)
+                .toList();
+        ProblemDetail pd = handleException(e, "Validation Error", errors, HttpStatus.BAD_REQUEST);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(pd);
+    }
+
+    @ExceptionHandler(BadCredentialsException.class)
+    ProblemDetail handle(BadCredentialsException e) {
+        return handleException(e, "Unauthorized", List.of(e.getMessage()), HttpStatus.UNAUTHORIZED);
+    }
+
+    @ExceptionHandler(BadRequestException.class)
+    ProblemDetail handle(BadRequestException e) {
+        return handleException(e, "Bad request", List.of(e.getMessage()), HttpStatus.BAD_REQUEST);
+    }
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    ProblemDetail handle(ResourceNotFoundException e) {
+        return handleException(e, "Resource Not Found", List.of(e.getMessage()), HttpStatus.NOT_FOUND);
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    ProblemDetail handle(AccessDeniedException e) {
+        return handleException(e, "Access Denied", List.of(e.getMessage()), HttpStatus.FORBIDDEN);
+    }
+
+    private ProblemDetail handleException(Exception e, String title, List<String> errors, HttpStatus httpStatus) {
+        LOG.error("Error:", e);
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(httpStatus, e.getMessage());
+        problemDetail.setTitle(title);
+        problemDetail.setProperty("errors", errors);
+        return problemDetail;
+    }
+}
