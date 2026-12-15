@@ -1,20 +1,31 @@
 services:
   postgres:
-    image: postgres:19-alpine
+    image: pgvector/pgvector:pg18
+    container_name: docask-postgres
+    restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: postgres
+      POSTGRES_DB: docask
     ports:
       - "5432:5432"
-  
+    volumes:
+      - postgres_data:/var/lib/postgresql
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
+
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
   docask:
-    image: your_dockerhub_username/docask
+    image: saspal02/docask
     container_name: docask
     environment:
       SPRING_PROFILES_ACTIVE: docker
-      DB_URL: jdbc:postgresql://postgres:5432/postgres
+      DB_URL: jdbc:postgresql://postgres:5432/docask
       DB_USERNAME: postgres
       DB_PASSWORD: postgres
     ports:
@@ -24,3 +35,6 @@ services:
     restart: unless-stopped
     profiles:
       - app
+
+volumes:
+  postgres_data:
